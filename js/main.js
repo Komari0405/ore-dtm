@@ -3,7 +3,7 @@ import { S, on, emit } from './state.js';
 import { $, $$, esc, clamp, toast, dialog, give, fname, isTyping, NAMES, SCALES, uid } from './util.js';
 import { loadStore, persist, snap, pushUndo, doUndo, doRedo, newSong, demo, sawano, sanitize, openSong, curSec, curTrack, td, secLen, spb, newTrack, saveHistory, getHistory, dropHistory, clearUndo } from './model.js';
 import { PRESETS, KITS, DRUMS, presetDefaults, preload, isLoading, onLoading, PLUG } from './instruments.js';
-import { play, stop, updateGains, preview, renderSong } from './engine.js';
+import { play, stop, updateGains, updateMaster, preview, renderSong } from './engine.js';
 import { sizeRoll, draw, readC, zoom, scrollToPitch, selectAll, copySel, pasteAt, pastePos, duplicateSel, deleteSel, moveSel, quantize, humanize, strumSel, clearLane } from './roll.js';
 import { renderDrum } from './drum.js';
 import { renderArrange } from './arrange.js';
@@ -20,6 +20,7 @@ function renderTop() {
   $('#songSel').innerHTML = Object.values(S.store.songs).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map(s => `<option value="${esc(s.id)}"${s.id === song.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
   $('#songName').value = song.name; $('#bpm').value = song.bpm; $('#swing').value = song.swing; $('#loop').value = song.loop;
   $('#key').value = song.key; $('#scale').value = song.scale;
+  $('#mvol').value = song.master; $('#mvolV').textContent = Math.round(song.master * 100);
   $('#metro').classList.toggle('on', S.metro); $('#recBtn').classList.toggle('on', S.rec);
   showPos();
 }
@@ -110,6 +111,7 @@ $('#playBtn').onclick = () => S.playing ? stop() : play();
 $('#recBtn').onclick = () => { S.rec = !S.rec; $('#recBtn').classList.toggle('on', S.rec); toast(S.rec ? '録音待機中。再生すると、キーボード/MIDIで弾いた音が今のトラックに入ります' : '録音をやめました', 3200); };
 $('#metro').onclick = () => { S.metro = !S.metro; $('#metro').classList.toggle('on', S.metro); };
 $('#bpm').onchange = e => { snap(); S.song.bpm = clamp(+e.target.value || 120, 40, 300); e.target.value = S.song.bpm; persist(); updateGains(); };
+$('#mvol').oninput = e => { S.song.master = +e.target.value; $('#mvolV').textContent = Math.round(S.song.master * 100); updateMaster(); persist(); const mf = document.querySelector('.strip.master .vf'); if (mf) { mf.value = S.song.master; mf.closest('.strip').querySelector('.vv').textContent = Math.round(S.song.master * 100); } };
 $('#swing').oninput = e => { S.song.swing = +e.target.value; persist(); };
 $('#loop').onchange = e => { S.song.loop = e.target.value; persist(); };
 $('#key').innerHTML = NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');

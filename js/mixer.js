@@ -54,7 +54,7 @@ el.addEventListener('click', e => {
 el.addEventListener('pointerdown', e => { const st = e.target.closest('.strip'); if (st && st.dataset.id && !e.target.closest('input,button') && S.sel !== st.dataset.id) { S.sel = st.dataset.id; emit('changed', true); } });
 el.addEventListener('input', e => {
   const m = e.target.dataset.m, st = e.target.closest('.strip');
-  if (m === 'master') { S.song.master = +e.target.value; st.querySelector('.vv').textContent = Math.round(S.song.master * 100); updateMaster(); persist(); return; }
+  if (m === 'master') { S.song.master = +e.target.value; st.querySelector('.vv').textContent = Math.round(S.song.master * 100); updateMaster(); persist(); const tv = document.getElementById('mvol'); if (tv) { tv.value = S.song.master; document.getElementById('mvolV').textContent = Math.round(S.song.master * 100); } return; }
   if (m && st) { const t = S.song.tracks.find(x => x.id === st.dataset.id); t[m] = +e.target.value; if (m === 'vol') st.querySelector('.vv').textContent = Math.round(t.vol * 100); updateGains(); persist(); return; }
   const k = e.target.dataset.fx; if (!k) return;
   const t = curTrack(), v = e.target.type === 'checkbox' ? e.target.checked : e.target.tagName === 'SELECT' ? e.target.value : +e.target.value;
