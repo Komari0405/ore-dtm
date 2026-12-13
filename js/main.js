@@ -7,7 +7,7 @@ import { play, stop, updateGains, updateMaster, preview, renderSong } from './en
 import { sizeRoll, draw, readC, zoom, scrollToPitch, selectAll, copySel, pasteAt, pastePos, duplicateSel, deleteSel, moveSel, quantize, humanize, strumSel, clearLane } from './roll.js';
 import { renderDrum } from './drum.js';
 import { renderArrange } from './arrange.js';
-import { renderMixer } from './mixer.js';
+import { renderMixer, renderDock } from './mixer.js';
 import { connectMidi } from './record.js';
 import { chordDialog, lyricDialog } from './tools.js';
 import { wav, mp3, midiFile, ust, musicXml } from './export.js';
@@ -55,7 +55,7 @@ let armT = null;
 tracksEl.addEventListener('click', e => {
   const tk = e.target.closest('.tk'); if (!tk) return; const t = S.song.tracks.find(x => x.id === tk.dataset.id), a = e.target.closest('[data-a]')?.dataset.a;
   if (a === 'mute' || a === 'solo') { t[a] = !t[a]; updateGains(); renderTracks(); draw(); persist(); if (S.view === 'mixer') renderMixer(); return; }
-  if (a === 'fx') { S.sel = t.id; setView('mixer'); renderTracks(); return; }
+  if (a === 'fx') { S.sel = t.id; S.selNotes.clear(); if (S.view === 'arrange') S.view = 'edit'; if (S.view === 'edit') S.fxOpen = true; setView(S.view); renderTracks(); return; }
   if (a === 'del') {
     const b = e.target.closest('button'); if (S.song.tracks.length < 2) { toast('最後のトラックは消せません'); return; }
     if (armT !== t.id) { armT = t.id; b.classList.add('arm'); b.textContent = '消す?'; setTimeout(() => { if (armT === t.id) { armT = null; renderTracks(); } }, 2500); return; }
@@ -99,6 +99,7 @@ function renderView() {
       : 'クリック／ドラッグで打ち込み・Shift+クリックで強く(アクセント)・右クリックで消去・楽器名クリックで試聴・ライザーと逆シンバルは置いた所から1小節かけて鳴ります';
     if (syn) sizeRoll(); else renderDrum();
   }
+  $('#fxTog').classList.toggle('on', S.fxOpen); renderDock();
   renderArrange(); renderMixer(); if (!S.playing) showPos();
 }
 on('changed', all => { if (all) { renderTop(); renderTracks(); } renderView(); preload(S.song).then(() => renderTracks()); });
@@ -125,6 +126,7 @@ $('#follow').onchange = e => { S.follow = e.target.checked; };
 $('#zIn').onclick = () => zoom(1.25); $('#zOut').onclick = () => zoom(.8);
 $('#undo').onclick = doUndo; $('#redo').onclick = doRedo;
 $$('[data-tool]').forEach(b => b.onclick = () => { S.tool = b.dataset.tool; $$('[data-tool]').forEach(x => x.classList.toggle('on', x === b)); });
+$('#fxTog').onclick = () => { S.fxOpen = !S.fxOpen; renderView(); };
 $('#qBtn').onclick = quantize; $('#hBtn').onclick = humanize; $('#sdBtn').onclick = () => strumSel('down'); $('#suBtn').onclick = () => strumSel('up');
 $('#cpBtn').onclick = chordDialog; $('#lfBtn').onclick = lyricDialog;
 $('#lyBtn').onclick = () => { S.lyric = !S.lyric; $('#lyBtn').classList.toggle('on', S.lyric); draw(); toast(S.lyric ? '歌詞モード: ノートをダブルクリックで歌詞を入力(Enterで次の音へ)' : '歌詞モードを終了', 3000); };
@@ -263,7 +265,7 @@ $('#syncSet').onclick = syncDialog;
 // ---------- テーマ変更に追従
 new MutationObserver(() => { readC(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readC(); draw(); });
-new ResizeObserver(() => { if (S.song && S.view === 'edit' && curTrack().type === 'synth') sizeRoll(); }).observe($('#editView'));
+new ResizeObserver(() => { if (S.song && S.view === 'edit' && curTrack().type === 'synth') sizeRoll(); }).observe($('#rollwrap'));
 
 // ---------- 起動
 (async () => {

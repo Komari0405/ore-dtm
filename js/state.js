@@ -8,7 +8,7 @@ export const S = {
   cw: 26, follow: true, lane: 'vel', lyric: false,
   selNotes: new Set(), clip: null,
   playing: false, rec: false, metro: false, recQ: true,
-  octave: 4, fxOpen: false,
+  octave: 4, fxOpen: false, autoAud: true,
 };
 const L = {};
 export const on = (e, f) => (L[e] || (L[e] = [])).push(f);

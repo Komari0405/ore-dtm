@@ -161,6 +161,43 @@ export function stop() {
 // 試聴(トラックのチェーンを通す)
 export function preview(t, midi, dur = .35, vel = .8) { const c = audio(); playNote(c, trackOut(c, master, tg, t), presetOf(t), midi, c.currentTime + .005, dur, vel); }
 export function previewDrum(t, k, v = .9) { const c = audio(); playKit(c, trackOut(c, master, tg, t), t, k, c.currentTime + .005, v, LONG[k] ? 1.5 : 2); }
+// ---- 試聴(エフェクト調整用): 選択ノート → セクション先頭2小節 → お試しフレーズ
+let audStop = null;
+export function audition(t) {
+  if (S.playing) return;
+  const c = audio(); if (audStop) audStop();
+  const gate = c.createGain(); gate.connect(trackOut(c, master, tg, t)); audStop = () => { gate.gain.setTargetAtTime(0, c.currentTime, .03); setTimeout(() => { try { gate.disconnect(); } catch (e) { } }, 500); audStop = null; };
+  const sec = secById(S.sec) || S.song.sections[0], sps = 15 / bpmOfSec(sec), now = c.currentTime + .04;
+  if (t.type === 'drum') {
+    const d = sec.data[t.id], pat = [];
+    if (d) for (const [k] of DRUMS) (d.steps[k] || []).slice(0, 32).forEach((v, s) => { if (v) pat.push([k, s, v > 1 ? 1 : .7]); });
+    const use = pat.length ? pat : [['kick', 0, 1], ['chh', 0, .7], ['chh', 2, .7], ['snare', 4, 1], ['chh', 4, .7], ['chh', 6, .7], ['kick', 8, 1], ['chh', 8, .7], ['kick', 10, .7], ['chh', 10, .7], ['snare', 12, 1], ['chh', 12, .7], ['chh', 14, .7]];
+    for (const [k, s, v] of use) playKit(c, gate, t, k, now + s * sps, v, LONG[k] ? sps * 16 : 2);
+    return;
+  }
+  const P = presetOf(t), d = sec.data[t.id];
+  let ns = S.selNotes.size ? [...S.selNotes] : (d ? d.notes : []);
+  if (ns.length) { const m0 = Math.min(...ns.map(n => n.s)); ns = ns.filter(n => n.s < m0 + 32).map(n => ({ ...n, s: n.s - m0 })); }
+  else {
+    const bass = /bass|sub|tri|timp/.test(t.preset), guit = P.amp !== undefined || (t.amp && t.amp.on);
+    if (bass) ns = [0, 2, 4, 6, 8, 10, 12, 14].map((s, i) => ({ p: [40, 40, 52, 40, 43, 43, 45, 47][i], s, l: 2, v: .8 }));
+    else if (guit) { ns = []; for (const [s, l, r] of [[0, 3, 40], [3, 3, 40], [6, 2, 43], [8, 4, 45], [12, 4, 43]]) for (const iv of [0, 7, 12]) ns.push({ p: r + iv, s, l, v: .85, o: iv ? iv / 100 : 0 }); }
+    else ns = [[60, 0], [64, 0], [67, 0], [72, 8], [67, 10], [64, 12]].map(([p, s]) => ({ p, s, l: s ? 2 : 8, v: .8 }));
+  }
+  for (const n of ns) playNote(c, gate, P, n.p, now + (n.s + (n.o || 0)) * sps, n.l * sps, n.v ?? .8);
+}
+// つまみを動かしたとき用の短い試聴
+export function auditionShort(t) {
+  if (S.playing) return;
+  const c = audio(); if (audStop) audStop();
+  const gate = c.createGain(); gate.connect(trackOut(c, master, tg, t)); audStop = () => { gate.gain.setTargetAtTime(0, c.currentTime, .03); setTimeout(() => { try { gate.disconnect(); } catch (e) { } }, 500); audStop = null; };
+  const now = c.currentTime + .02;
+  if (t.type === 'drum') { playKit(c, gate, t, 'kick', now, 1); playKit(c, gate, t, 'snare', now + .25, 1); playKit(c, gate, t, 'chh', now + .125, .7); return; }
+  const P = presetOf(t), bass = /bass|sub|tri|timp/.test(t.preset), guit = P.amp !== undefined || (t.amp && t.amp.on);
+  const ps = S.selNotes.size ? [...S.selNotes].slice(0, 6).map(n => n.p) : bass ? [40] : guit ? [40, 47, 52] : [60, 64, 67];
+  ps.forEach((p, i) => playNote(c, gate, P, p, now + (guit ? i * .012 : 0), .55, .85));
+}
+
 // リアルタイム演奏(録音用): 押している間鳴らす簡易版
 export function liveNote(t, midi, vel = .8) { const c = audio(); playNote(c, trackOut(c, master, tg, t), presetOf(t), midi, c.currentTime + .005, .6, vel); }
 

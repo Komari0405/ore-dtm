@@ -60,7 +60,7 @@
   </nav>
   <div id="editView" class="ev">
     <div class="tools">
-      <span class="cur" id="curName"></span>
+      <span class="cur" id="curName"></span><button id="fxTog" class="fxt">FX・アンプ</button>
       <label>セクション<select id="secSel"></select></label>
       <div class="seg" role="group" aria-label="ツール"><button data-tool="pen" class="on">ペン</button><button data-tool="select" class="synOnly">選択</button><button data-tool="erase">消しゴム</button></div>
       <label>スナップ<select id="snap"><option value="1">1/16</option><option value="2" selected>1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="16">1小節</option></select></label>
@@ -78,6 +78,7 @@
       <span class="grp"><button id="midiBtn">MIDI機器をつなぐ</button></span>
       <span id="selInfo" class="selinfo"></span>
     </div>
+    <div class="ewrap"><div class="emain">
     <div class="rollwrap" id="rollwrap"><div id="roll"><div id="spacer"></div></div><canvas id="cv"></canvas></div>
     <div class="lanewrap" id="lanewrap">
       <div class="lh"><select id="laneSel" aria-label="下の段に表示するもの"><option value="vel">ベロシティ(強さ)</option><option value="vol">音量の変化</option><option value="pan">パン(左右)の変化</option><option value="cut">フィルター(明るさ)の変化</option><option value="rev">リバーブ量の変化</option></select><button id="laneClr" class="mini">リセット</button></div>
@@ -85,6 +86,7 @@
     </div>
     <div id="drum" hidden></div>
     <p class="note" id="hint"></p>
+    </div><aside id="fxDock" class="fxdock" hidden aria-label="エフェクト"></aside></div>
   </div>
   <div id="arrange" class="arr" hidden></div>
   <div id="mixer" class="mix" hidden></div>
